@@ -1,0 +1,49 @@
+# Kedai Kopi Djambu — Ruang Pengurus
+
+Prototipe web app internal **Asisten Konten Kedai Kopi Djambu** (Jl. Mas Suharto No. 16, Lempuyangan, Yogyakarta) berbasis HTML, CSS, dan JavaScript biasa dengan penyimpanan lokal (`localStorage`).
+
+## Cara Menjalankan Lewat Server Lokal
+
+Jalankan salah satu perintah berikut dari folder proyek ini agar navigasi relatif (`../shared/`) berjalan normal:
+
+- **Menggunakan Python:**
+  ```bash
+  python -m http.server 8080
+  ```
+  Lalu buka `http://localhost:8080/` di browser.
+
+- **Menggunakan XAMPP (Apache):**
+  Pastikan layanan Apache aktif, lalu buka `http://localhost/Web%20kalender%20editorial/`.
+
+- **Menggunakan Node.js (`serve`):**
+  ```bash
+  npx serve .
+  ```
+
+> **Catatan Koneksi & Font:** Tampilan menggunakan Google Fonts (**Lora** dan **DM Sans**), ikon **Material Symbols Outlined**, dan Tailwind CDN yang membutuhkan koneksi internet agar termuat dengan sempurna.
+
+## Akun Demo Lokal
+
+> **Penting:** Akun, PIN, dan sandi di bawah ini **hanya akun demo** untuk pengujian prototipe di perangkat lokal, bukan sistem autentikasi produksi.
+
+| Akun | Peran | PIN (6 digit) | Sandi | Hak Akses Khusus |
+| :--- | :--- | :--- | :--- | :--- |
+| **Mas Dias** | Pemilik | `161226` | `djambu16` | Dapat mengonfirmasi detail & status **Menu Baru Desember** |
+| **Barista** | Barista | `090016` | `kopi09` | Hanya dapat melihat status Menu Baru Desember (tidak bisa mengonfirmasi) |
+
+## Pengujian Mode Offline
+
+Aplikasi mendeteksi status jaringan melalui `navigator.onLine`. Untuk menguji tampilan dan perilaku offline secara manual di browser, tambahkan parameter URL `?offline=1` (contoh: `http://localhost:8080/beranda/code.html?offline=1`).
+
+## Integrasi API Asisten
+
+Panel **Asisten (S-AI)** terhubung ke model `gemini-3.5-flash-lite` (dengan fallback `gemini-flash-latest`) melalui alur berikut:
+1. Saat dijalankan melalui **XAMPP (Apache + PHP)**, permintaan dikirim ke proxy lokal [`api/assistant.php`](api/assistant.php) yang meneruskannya ke Google Gemini API (`generativelanguage.googleapis.com`) menggunakan header `x-goog-api-key`.
+2. Jika proxy PHP gagal/tidak tersedia, klien mencoba panggilan langsung ke Gemini API lalu otomatis beralih ke template lokal bila jaringan memblokir.
+3. Seluruh aturan privasi (*tanpa wajah/keramaian pelanggan*) dan pengingat konfirmasi **Menu Baru Desember** tetap ditegakkan baik di instruksi sistem API maupun di validasi klien.
+
+> **Catatan Keamanan:** Untuk penggunaan produksi atau repositori publik, pindahkan API key ke environment variable `GEMINI_API_KEY` dan rotasi kunci yang pernah dibagikan.
+
+## Pengaturan Jam Ramai
+
+Konstanta `PEAK_HOURS` berada di satu tempat di [`shared/app.js`](shared/app.js) (bawaan: `11.00–14.00` dan `17.00–20.30 WIB`) dan diberi komentar agar nilainya dikonfirmasi ulang oleh pemilik kedai.
