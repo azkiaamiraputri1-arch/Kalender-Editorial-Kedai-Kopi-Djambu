@@ -1,0 +1,9 @@
+# Konfigurasi rahasia lokal (jangan unggah kunci API ke GitHub)
+api/config.local.php
+.env
+.env.*
+
+# File sistem
+.DS_Store
+Thumbs.db
+desktop.ini
