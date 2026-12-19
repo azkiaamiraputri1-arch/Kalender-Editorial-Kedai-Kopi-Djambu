@@ -474,6 +474,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       // Inisialisasi Panel Asisten (S-AI)
       app.initAssistantPanel();
+
+      window.addEventListener('djambu:state-synced', function () {
+        if (params.get('loading') !== '1' && params.get('error') !== '1') {
+          renderHome();
+        }
+      });
     })();
   </script>
 </body></html>

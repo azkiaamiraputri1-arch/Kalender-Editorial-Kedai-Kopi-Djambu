@@ -254,7 +254,7 @@
     }
   }
 
-  function saveState(state) {
+  function saveStateLocalOnly(state) {
     try {
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       return true;
@@ -263,8 +263,75 @@
     }
   }
 
+  function saveStateAsync(state) {
+    saveStateLocalOnly(state);
+    if (isOfflineMode() || (global.location && global.location.protocol === 'file:')) {
+      return Promise.resolve({ ok: true, source: 'local' });
+    }
+    return fetch('../api/state.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: state })
+    }).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) {
+        return { ok: false, source: 'local' };
+      }
+      return res.json().then(function (data) {
+        if (res.ok && data && data.ok && data.state) {
+          saveStateLocalOnly(data.state);
+          return { ok: true, source: 'mysql', state: data.state };
+        }
+        return { ok: false, error: (data && data.error) || 'mysql-sync-failed' };
+      });
+    }).catch(function () {
+      return { ok: false, source: 'local' };
+    });
+  }
+
+  function saveState(state) {
+    var ok = saveStateLocalOnly(state);
+    saveStateAsync(state);
+    return ok;
+  }
+
+  function syncFromServer() {
+    if (isOfflineMode() || (global.location && global.location.protocol === 'file:')) {
+      return Promise.resolve({ ok: true, source: 'local', state: loadState() });
+    }
+    return fetch('../api/state.php', {
+      method: 'GET',
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then(function (res) {
+      if (res.status === 401) {
+        try { global.localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        global.location.replace('../masuk_pengurus/code.html' + getPreservedOfflineQuery());
+        return { ok: false, unauthorized: true };
+      }
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) {
+        return { ok: false, source: 'local', state: loadState() };
+      }
+      return res.json().then(function (data) {
+        if (res.ok && data && data.ok && data.state) {
+          saveStateLocalOnly(data.state);
+          global.dispatchEvent(new CustomEvent('djambu:state-synced', {
+            detail: { state: data.state, source: 'mysql' }
+          }));
+          return { ok: true, source: 'mysql', state: data.state };
+        }
+        return { ok: false, source: 'local', state: loadState() };
+      });
+    }).catch(function () {
+      return { ok: false, source: 'local', state: loadState() };
+    });
+  }
+
   // =========================================================================
-  // SESI & AUTENTIKASI PENGURUS
+  // SESI & AUTENTIKASI PENGURUS (MYSQL + SESSION PHP + FALLBACK OFFLINE)
   // =========================================================================
   function getSession() {
     try {
@@ -315,12 +382,56 @@
     return { ok: true, session: session };
   }
 
+  function loginAsync(accountId, secret, mode) {
+    if (isOfflineMode() || (global.location && global.location.protocol === 'file:')) {
+      return Promise.resolve(login(accountId, secret, mode));
+    }
+    return fetch('../api/auth.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'login',
+        accountId: accountId,
+        secret: secret,
+        mode: mode
+      })
+    }).then(function (res) {
+      var ct = res.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) {
+        return login(accountId, secret, mode);
+      }
+      return res.json().then(function (data) {
+        if (res.ok && data && data.ok && data.session) {
+          try {
+            global.localStorage.setItem(SESSION_KEY, JSON.stringify(data.session));
+          } catch (e) {}
+          return { ok: true, session: data.session, source: 'mysql' };
+        }
+        return { ok: false, error: (data && data.error) || 'Gagal masuk.' };
+      });
+    }).catch(function () {
+      return login(accountId, secret, mode);
+    });
+  }
+
   function logout() {
     var offlineQuery = getPreservedOfflineQuery();
     try {
       global.localStorage.removeItem(SESSION_KEY);
     } catch (e) {
       // Abaikan jika storage diblokir
+    }
+    if (!isOfflineMode() && !(global.location && global.location.protocol === 'file:')) {
+      try {
+        fetch('../api/auth.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'logout' })
+        }).catch(function () {});
+      } catch (e) {}
     }
     global.location.href = '../masuk_pengurus/code.html' + offlineQuery;
   }
@@ -596,6 +707,9 @@
     syncOfflineBanner();
     global.addEventListener('online', syncOfflineBanner);
     global.addEventListener('offline', syncOfflineBanner);
+
+    // Sinkronkan data terbaru dari database MySQL saat halaman dibuka
+    syncFromServer();
 
     return session;
   }
@@ -1213,9 +1327,10 @@
         updatedAt: new Date().toISOString()
       };
       currentState.drafts.unshift(newDraft);
-      saveState(currentState);
       var query = '?id=' + encodeURIComponent(newId) + '&from=assistant' + (isOfflineMode() && global.location.search.indexOf('offline=1') !== -1 ? '&offline=1' : '');
-      global.location.href = '../editor_draf_konten/code.html' + query;
+      saveStateAsync(currentState).finally(function () {
+        global.location.href = '../editor_draf_konten/code.html' + query;
+      });
     }
 
     function renderAssistantReply(reply) {
@@ -1418,8 +1533,11 @@
     DEMO_ACCOUNTS: DEMO_ACCOUNTS,
     loadState: loadState,
     saveState: saveState,
+    saveStateAsync: saveStateAsync,
+    syncFromServer: syncFromServer,
     getSession: getSession,
     login: login,
+    loginAsync: loginAsync,
     logout: logout,
     requireAuth: requireAuth,
     isOwner: isOwner,

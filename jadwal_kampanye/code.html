@@ -1013,6 +1013,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           openScheduleFormModal(null, {}, document.getElementById('add-schedule-btn'));
         }
       }
+
+      window.addEventListener('djambu:state-synced', function () {
+        if (params.get('loading') !== '1' && params.get('error') !== '1') {
+          renderAll();
+        }
+      });
     })();
   </script>
 </body></html>

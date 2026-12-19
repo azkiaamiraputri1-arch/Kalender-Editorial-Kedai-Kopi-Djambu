@@ -468,6 +468,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       app.initAssistantPanel();
       renderPage();
+
+      window.addEventListener('djambu:state-synced', function () {
+        renderPage();
+      });
     })();
   </script>
 </body></html>

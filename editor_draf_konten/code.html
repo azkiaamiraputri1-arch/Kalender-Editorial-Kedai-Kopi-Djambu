@@ -767,10 +767,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         };
 
         freshState.schedules.push(newSchedule);
-        app.saveState(freshState);
-
         var chLabel = ch === 'ig' ? 'Instagram' : 'TikTok';
-        window.location.href = '../jadwal_kampanye/code.html?toast=scheduled&date=' + encodeURIComponent(dateVal) + '&channel=' + encodeURIComponent(chLabel) + offlineAmp;
+        app.saveStateAsync(freshState).finally(function () {
+          window.location.href = '../jadwal_kampanye/code.html?toast=scheduled&date=' + encodeURIComponent(dateVal) + '&channel=' + encodeURIComponent(chLabel) + offlineAmp;
+        });
+      });
+
+      window.addEventListener('djambu:state-synced', function (e) {
+        var syncedState = e.detail && e.detail.state ? e.detail.state : app.loadState();
+        if (!isNewMode && currentDraft.id) {
+          var found = (syncedState.drafts || []).find(function (d) { return d.id === currentDraft.id; });
+          if (found) {
+            currentDraft = found;
+            fieldRole.value = found.roleValue || 'ig-info';
+            fieldStatus.value = found.status || 'draf';
+            fieldTitle.value = found.title || '';
+            fieldHook.value = found.hook || '';
+            fieldScript.value = found.script || '';
+            fieldCaption.value = found.caption || '';
+            fieldProduction.value = found.productionNote || '';
+            fieldPrivacy.checked = Boolean(found.privacyChecked);
+            syncHeaderBadge(fieldStatus.value);
+          }
+        }
+        renderMenuConfirmSection();
       });
 
       // =====================================================================

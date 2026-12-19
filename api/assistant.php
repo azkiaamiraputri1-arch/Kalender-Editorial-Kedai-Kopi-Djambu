@@ -12,6 +12,7 @@
  */
 
 header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -34,16 +35,8 @@ if (!is_array($input) || empty(trim((string)($input['prompt'] ?? '')))) {
     exit;
 }
 
-$apiKey = getenv('GEMINI_API_KEY');
-if (!$apiKey) {
-    $localConfigPath = __DIR__ . '/config.local.php';
-    if (file_exists($localConfigPath)) {
-        $localConfig = require $localConfigPath;
-        if (is_array($localConfig) && !empty($localConfig['GEMINI_API_KEY'])) {
-            $apiKey = trim((string)$localConfig['GEMINI_API_KEY']);
-        }
-    }
-}
+$cfg = djambuLoadConfig();
+$apiKey = trim((string)($cfg['GEMINI_API_KEY'] ?? ''));
 if (!$apiKey) {
     http_response_code(500);
     echo json_encode([

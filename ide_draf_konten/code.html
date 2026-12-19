@@ -447,6 +447,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       } else {
         renderDrafts();
       }
+
+      window.addEventListener('djambu:state-synced', function () {
+        if (params.get('loading') !== '1' && params.get('error') !== '1') {
+          renderDrafts();
+        }
+      });
     })();
   </script>
 </body></html>

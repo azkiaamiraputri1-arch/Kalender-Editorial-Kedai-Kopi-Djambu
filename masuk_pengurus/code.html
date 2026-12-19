@@ -220,14 +220,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           return;
         }
 
-        var result = app.login(accountId, secret, authMode);
-        if (!result.ok) {
-          showError(result.error);
-          secretInput.focus();
-          return;
-        }
+        var submitBtn = document.getElementById('login-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.querySelector('span').textContent = 'Memeriksa...';
 
-        window.location.href = '../beranda/code.html' + app.getPreservedOfflineQuery();
+        app.loginAsync(accountId, secret, authMode).then(function (result) {
+          submitBtn.disabled = false;
+          submitBtn.querySelector('span').textContent = 'Masuk';
+          if (!result.ok) {
+            showError(result.error);
+            secretInput.focus();
+            return;
+          }
+          window.location.href = '../beranda/code.html' + app.getPreservedOfflineQuery();
+        });
       });
     })();
   </script>

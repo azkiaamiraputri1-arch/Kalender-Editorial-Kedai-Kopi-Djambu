@@ -35,6 +35,14 @@ Jalankan salah satu perintah berikut dari folder proyek ini agar navigasi relati
 
 Aplikasi mendeteksi status jaringan melalui `navigator.onLine`. Untuk menguji tampilan dan perilaku offline secara manual di browser, tambahkan parameter URL `?offline=1` (contoh: `http://localhost:8080/beranda/code.html?offline=1`).
 
+## Database MySQL (XAMPP & InfinityFree)
+
+Aplikasi kini menyimpan dan menyinkronkan data ke database **MySQL** (dengan `localStorage` sebagai cache lokal saat offline):
+- Skema relasional: [`database/schema.sql`](database/schema.sql) (`accounts`, `campaigns`, `menu_items`, `drafts`, `schedules`, `evaluations`, `reposts`).
+- Koneksi & API PHP (PDO): [`api/db.php`](api/db.php), [`api/auth.php`](api/auth.php), [`api/state.php`](api/state.php).
+- **XAMPP Lokal:** Pastikan layanan **MySQL** dan **Apache** aktif. Pada permintaan pertama, `api/db.php` otomatis membuat database `djambu_editorial`, membuat tabel, dan mengisi data contoh Desember 2026.
+- **InfinityFree / Hosting:** Buat database MySQL dari control panel InfinityFree, lalu isi `DB_HOST`, `DB_NAME`, `DB_USER`, dan `DB_PASS` di `api/config.local.php` (atau impor `database/schema.sql` lewat phpMyAdmin bila perlu).
+
 ## Integrasi API Asisten
 
 Panel **Asisten (S-AI)** terhubung ke model `gemini-3.5-flash-lite` (dengan fallback `gemini-flash-latest`) melalui alur berikut:
